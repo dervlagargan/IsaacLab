@@ -40,6 +40,8 @@ import isaacsim.core.utils.prims as prim_utils
 import isaaclab.sim as sim_utils
 import isaaclab.utils.math as math_utils
 from isaaclab.assets import RigidObject, RigidObjectCfg
+from isaaclab.assets import Articulation, ArticulationCfg
+from isaaclab.sim.converters import UrdfConverter, UrdfConverterCfg
 from isaaclab.sim import SimulationContext
 
 
@@ -52,38 +54,86 @@ def design_scene():
     cfg = sim_utils.DomeLightCfg(intensity=2000.0, color=(0.8, 0.8, 0.8))
     cfg.func("/World/Light", cfg)
 
-    # Create separate groups called "Origin1", "Origin2", "Origin3"
-    # Each group will have a robot in it
-    origins = [[0.25, 0.25, 0.0], [-0.25, 0.25, 0.0], [0.25, -0.25, 0.0], [-0.25, -0.25, 0.0]]
-    for i, origin in enumerate(origins):
-        prim_utils.create_prim(f"/World/Origin{i}", "Xform", translation=origin)
+    origins = [[0.0, 0.0, 0.0], [-1.0, 0.0, 0.0]]
+    # Origin 1
+    prim_utils.create_prim("/World/Origin1", "Xform", translation=origins[0])
+    # Origin 2
+    prim_utils.create_prim("/World/Origin2", "Xform", translation=origins[1])
 
-    # Rigid Object
-    cone_cfg = RigidObjectCfg(
-        prim_path="/World/Origin.*/Cone",
-        spawn=sim_utils.ConeCfg(
-            radius=0.1,
-            height=0.2,
-            rigid_props=sim_utils.RigidBodyPropertiesCfg(),
-            mass_props=sim_utils.MassPropertiesCfg(mass=1.0),
-            collision_props=sim_utils.CollisionPropertiesCfg(),
-            visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.0, 1.0, 0.0), metallic=0.2),
+    #bottle_cfg = ArticulationCfg(
+    #    prim_path = "/World/Origin.*/Bott",
+    #    spawn = sim_utils.UrdfFileCfg(
+    #        asset_path=f"/home/dgargan2/bottle_open/assets/twisting_lid_paper/0Z8R7wXjis/model.urdf",
+    #        rigid_props=sim_utils.RigidBodyPropertiesCfg(
+    #            disable_gravity=True,
+    #            max_depenetration_velocity=5.0,
+    #            linear_damping=0.0,
+    #            angular_damping=0.0,
+    #            max_linear_velocity=1000.0,
+    #            max_angular_velocity=3666.0,
+    #            enable_gyroscopic_forces=True,
+    #            solver_position_iteration_count=192,
+    #            solver_velocity_iteration_count=1,
+    #            max_contact_impulse=1e32,
+    #        ),
+    #        fix_base = True,
+    #        joint_drive = UrdfConverterCfg.JointDriveCfg(
+    #            gains = UrdfConverterCfg.JointDriveCfg.PDGainsCfg(
+    #                stiffness=0.0
+    #            )
+    #        )
+    #    ),
+    #    init_state=ArticulationCfg.InitialStateCfg(
+    #        pos=(0.0, 0.4, 0.1), rot=(1.0, 0.0, 0.0, 0.0), joint_pos={}, joint_vel={}
+    #    ),
+    #    actuators={},
+#
+    #)
+    bottle_path = "/home/dgargan2/bottle_open/assets/bottle.usda"
+
+
+    bottle_cfg = ArticulationCfg(
+        prim_path = "/World/Origin.*/Bott",
+        spawn = sim_utils.UrdfFileCfg(
+            asset_path=f"/home/dgargan2/bottle_open/assets/twisting_lid_paper/0Z8R7wXjis/model2.urdf",
+            rigid_props=sim_utils.RigidBodyPropertiesCfg(
+                disable_gravity=True,
+                max_depenetration_velocity=5.0,
+                linear_damping=0.0,
+                angular_damping=0.0,
+                max_linear_velocity=1000.0,
+                max_angular_velocity=3666.0,
+                enable_gyroscopic_forces=True,
+                solver_position_iteration_count=192,
+                solver_velocity_iteration_count=1,
+                max_contact_impulse=1e32,
+            ),
+            fix_base = True,
+            joint_drive = UrdfConverterCfg.JointDriveCfg(
+                gains = UrdfConverterCfg.JointDriveCfg.PDGainsCfg(
+                    stiffness=0.0
+                )
+            )
         ),
-        init_state=RigidObjectCfg.InitialStateCfg(),
-    )
-    cone_object = RigidObject(cfg=cone_cfg)
+        init_state=ArticulationCfg.InitialStateCfg(
+            pos=(0.0, 0.4, 0.1), rot=(1.0, 0.0, 0.0, 0.0), joint_pos={}, joint_vel={}
+        ),
+        actuators={},
 
+    )
+
+    bottle = Articulation(bottle_cfg)
     # return the scene information
-    scene_entities = {"cone": cone_object}
+    scene_entities = {"bottle": bottle}
     return scene_entities, origins
 
 
-def run_simulator(sim: sim_utils.SimulationContext, entities: dict[str, RigidObject], origins: torch.Tensor):
+def run_simulator(sim: sim_utils.SimulationContext, entities: dict[str, Articulation], origins: torch.Tensor):
     """Runs the simulation loop."""
     # Extract scene entities
     # note: we only do this here for readability. In general, it is better to access the entities directly from
     #   the dictionary. This dictionary is replaced by the InteractiveScene class in the next tutorial.
-    cone_object = entities["cone"]
+    cone_object = entities["bottle"]
     # Define simulation stepping
     sim_dt = sim.get_physics_dt()
     sim_time = 0.0
@@ -99,9 +149,7 @@ def run_simulator(sim: sim_utils.SimulationContext, entities: dict[str, RigidObj
             root_state = cone_object.data.default_root_state.clone()
             # sample a random position on a cylinder around the origins
             root_state[:, :3] += origins
-            root_state[:, :3] += math_utils.sample_cylinder(
-                radius=0.1, h_range=(0.25, 0.5), size=cone_object.num_instances, device=cone_object.device
-            )
+           
             # write root state to simulation
             cone_object.write_root_pose_to_sim(root_state[:, :7])
             cone_object.write_root_velocity_to_sim(root_state[:, 7:])
