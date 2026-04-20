@@ -343,19 +343,21 @@ class GearMesh(FactoryTask):
 
 @configclass
 class NutM16(HeldAssetCfg):
-    usd_path = f"{ASSET_DIR}/factory_nut_m16.usd"
-    diameter = 0.024
-    height = 0.01
-    mass = 0.03
-    friction = 0.01  # Additive with the nut means friction is (-0.25 + 0.75)/2 = 0.25
+    #usd_path = f"{ASSET_DIR}/factory_nut_m16.usd"
+    usd_path = '/home/dgargan2/twist_lid/assets/cap_fixed.usdc'
+    diameter = 0.03 *2
+    height = 0.02 *2
+    mass = 0.01
+    friction = 0.25  # Additive with the nut means friction is (-0.25 + 0.75)/2 = 0.25
 
 
 @configclass
 class BoltM16(FixedAssetCfg):
-    usd_path = f"{ASSET_DIR}/factory_bolt_m16.usd"
-    diameter = 0.024
-    height = 0.025
-    base_height = 0.01
+    #usd_path = f"{ASSET_DIR}/factory_bolt_m16.usd"
+    usd_path = '/home/dgargan2/twist_lid/assets/bottle.usdc'
+    diameter = 0.07 *2
+    height = 0.2 *2
+    base_height = 0.0 *2
     thread_pitch = 0.002
 
 
@@ -368,7 +370,7 @@ class NutThread(FactoryTask):
     duration_s = 30.0
 
     # Robot
-    hand_init_pos: list = [0.0, 0.0, 0.015]  # Relative to fixed asset tip.
+    hand_init_pos: list = [0.0, 0.0, 0.08]  # Relative to fixed asset tip.
     hand_init_pos_noise: list = [0.02, 0.02, 0.01]
     hand_init_orn: list = [3.1416, 0.0, 1.83]
     hand_init_orn_noise: list = [0.0, 0.0, 0.26]
@@ -400,6 +402,7 @@ class NutThread(FactoryTask):
         spawn=sim_utils.UsdFileCfg(
             usd_path=fixed_asset_cfg.usd_path,
             activate_contact_sensors=True,
+            scale=(2.0, 2.0, 2.0),
             rigid_props=sim_utils.RigidBodyPropertiesCfg(
                 disable_gravity=False,
                 max_depenetration_velocity=5.0,
@@ -424,6 +427,7 @@ class NutThread(FactoryTask):
         prim_path="/World/envs/env_.*/HeldAsset",
         spawn=sim_utils.UsdFileCfg(
             usd_path=held_asset_cfg.usd_path,
+            scale=(2.0, 2.0, 2.0),
             activate_contact_sensors=True,
             rigid_props=sim_utils.RigidBodyPropertiesCfg(
                 disable_gravity=True,

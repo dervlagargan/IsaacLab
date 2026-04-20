@@ -43,7 +43,7 @@ from isaaclab.assets import RigidObject, RigidObjectCfg
 from isaaclab.assets import Articulation, ArticulationCfg
 from isaaclab.sim.converters import UrdfConverter, UrdfConverterCfg
 from isaaclab.sim import SimulationContext
-
+import test_assets as ta
 
 def design_scene():
     """Designs the scene."""
@@ -89,42 +89,21 @@ def design_scene():
     #    actuators={},
 #
     #)
+
+    scene_entities = {}
     bottle_path = "/home/dgargan2/bottle_open/assets/bottle.usda"
+    arf, rigid = ta.parse_usd_and_create_subassets(bottle_path, None)
+    print('art')
+    for name, cfg in arf:
+        print(name)
+        scene_entities[name] = Articulation(cfg)
 
+    print('r')
+    for name, cfg in rigid:
+        print(name)
+        scene_entities[name] = RigidObject(cfg)
 
-    bottle_cfg = ArticulationCfg(
-        prim_path = "/World/Origin.*/Bott",
-        spawn = sim_utils.UrdfFileCfg(
-            asset_path=f"/home/dgargan2/bottle_open/assets/twisting_lid_paper/0Z8R7wXjis/model2.urdf",
-            rigid_props=sim_utils.RigidBodyPropertiesCfg(
-                disable_gravity=True,
-                max_depenetration_velocity=5.0,
-                linear_damping=0.0,
-                angular_damping=0.0,
-                max_linear_velocity=1000.0,
-                max_angular_velocity=3666.0,
-                enable_gyroscopic_forces=True,
-                solver_position_iteration_count=192,
-                solver_velocity_iteration_count=1,
-                max_contact_impulse=1e32,
-            ),
-            fix_base = True,
-            joint_drive = UrdfConverterCfg.JointDriveCfg(
-                gains = UrdfConverterCfg.JointDriveCfg.PDGainsCfg(
-                    stiffness=0.0
-                )
-            )
-        ),
-        init_state=ArticulationCfg.InitialStateCfg(
-            pos=(0.0, 0.4, 0.1), rot=(1.0, 0.0, 0.0, 0.0), joint_pos={}, joint_vel={}
-        ),
-        actuators={},
-
-    )
-
-    bottle = Articulation(bottle_cfg)
-    # return the scene information
-    scene_entities = {"bottle": bottle}
+    print(scene_entities)
     return scene_entities, origins
 
 

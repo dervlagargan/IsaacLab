@@ -35,6 +35,7 @@ import isaacsim.core.utils.prims as prim_utils
 
 import isaaclab.sim as sim_utils
 from isaaclab.utils.assets import ISAAC_NUCLEUS_DIR
+from isaaclab.sim.spawners.spawner_cfg import RigidObjectSpawnerCfg
 from isaaclab.assets import RigidObjectCfg, RigidObject
 from isaaclab.sensors import FrameTransformerCfg
 from isaaclab.sensors.frame_transformer.frame_transformer_cfg import OffsetCfg
@@ -42,9 +43,24 @@ from isaaclab.sim.schemas.schemas_cfg import RigidBodyPropertiesCfg
 from isaaclab.sim.spawners.from_files.from_files_cfg import UsdFileCfg
 from isaaclab.assets import Articulation, ArticulationCfg
 from isaaclab.sim.converters import UrdfConverter, UrdfConverterCfg
+import test_assets as ta
+from isaaclab.sim.utils import clone
+from pxr import Usd, UsdGeom, UsdPhysics
 
 
-def design_scene():
+@clone
+def spawn_func(prim_path, spawn, translation, orientation):
+    stage = sim_utils.get_current_stage()
+    print("spawning",prim_path)
+    restul = stage.GetPrimAtPath(prim_path)
+    return restul
+
+def check_prim_exists(prim: Usd.Prim) -> bool:
+    if prim.IsValid():
+        return True
+    return False
+
+def design_scene(sim_cfg):
     """Designs the scene by spawning ground plane, light, objects and meshes from usd files."""
     # Ground-plane
     cfg_ground = sim_utils.GroundPlaneCfg()
@@ -58,81 +74,47 @@ def design_scene():
     cfg_light_distant.func("/World/lightDistant", cfg_light_distant, translation=(1, 0, 10))
 
     # create a new xform prim for all objects to be spawned under
-    prim_utils.create_prim("/World/Objects", "Xform")
+    #prim_utils.create_prim("/World/Objects", "Xform")
 
-    #mason_jar_lid_cfg = RigidObjectCfg(
-    #        prim_path="/World/Objects/Mason",
-    #        init_state=RigidObjectCfg.InitialStateCfg(pos=[0.5, 0, 0.055], rot=[1, 0, 0, 0]),
-    #        spawn=UsdFileCfg(
-    #            usd_path=f"/home/dgargan2/bottle_open/assets/bottle.usda",
-    #            scale=(0.8, 0.8, 0.8),
-    #        ))
-    # spawn a red cone
-    #mason_jar_lid = sim_utils.UsdFileCfg(usd_path=f"/home/dgargan2/bottle_open/Containers/MasonJar.usd",  deformable_props=sim_utils.DeformableBodyPropertiesCfg())
-    #prim_path = '/World/Objects/'
-    #mason_jar_lid = RigidObject(cfg=mason_jar_lid_cfg)
-    #mason_jar_lid = print(mason_jar_lid.body_names())
+    usd_path = "/home/dgargan2/bottle_open/assets/bottle.usda"
+    stage = ta.get_stage(usd_path)
+    prims = ta.get_all_prims(stage)
+    articulation_sub_prims = list()
+    create_attr_record = dict()
+    for prim in prims:
+        if ta.is_rigidbody(prim) and ta.match_specific_name(prim.GetPath().pathString, None, None):
+            if prim in articulation_sub_prims:
+                continue
+            pos, rot = ta.get_prim_pos_rot(prim)
+            orin_prim_path = prim.GetPath().pathString
+            name = orin_prim_path.split("/")[-1]
+            if name not in create_attr_record:
+                create_attr_record[name] = 0
+            else:
+                create_attr_record[name] += 1
+                name = f"{name}_{create_attr_record[name]}"
+            sub_prim_path = orin_prim_path[orin_prim_path.find("/", 1) + 1 :]
+            prim_path = f"/World/Objects/{sub_prim_path}"
+            print(prim_path, prim.GetPath().pathString)
+            print("existis", check_prim_exists(prim))
+            prim_utils.create_prim(prim_path)
+            rigidcfg = RigidObjectCfg(
+                prim_path=prim_path,
+                spawn=RigidObjectSpawnerCfg(func=spawn_func),
+                init_state=RigidObjectCfg.InitialStateCfg(
+                    pos=pos,
+                    rot=rot,
+                ),
+            )
 
 
-    #jar.func(prim_path ,jar, translation=(0.0, 0.0, 1.05))
+            thing = RigidObject(cfg=rigidcfg)
 
-        # spawn a usd file of a table into the scene
-   # cfg_can = sim_utils.UsdFileCfg(
-   #     usd_path=f"/home/dgargan2/bottle_open/Lightwheel_wGh4WeBwpD_chips_can_berkeley_meshes/chips_can_berkeley_meshes.usd",
-   #     deformable_props=sim_utils.DeformableBodyPropertiesCfg())
-   # cfg_can.func("/World/Objects/Bottle", cfg_can, translation=(0.0, 0.0, 1.05))
-    #bottle_cfg = ArticulationCfg(
-    #    prim_path = "/World/Objects/Bottle",
-    #    spawn = sim_utils.UrdfFileCfg(
-    #        asset_path=f"/home/dgargan2/bottle_open/assets/twisting_lid_paper/0Z8R7wXjis/model2.urdf",
-    #        rigid_props=sim_utils.RigidBodyPropertiesCfg(
-    #            disable_gravity=True,
-    #            max_depenetration_velocity=5.0,
-    #            linear_damping=0.0,
-    #            angular_damping=0.0,
-    #            max_linear_velocity=1000.0,
-    #            max_angular_velocity=3666.0,
-    #            enable_gyroscopic_forces=True,
-    #            solver_position_iteration_count=192,
-    #            solver_velocity_iteration_count=1,
-    #            max_contact_impulse=1e32,
-    #        ),
-    #        fix_base = True,
-    #        joint_drive = UrdfConverterCfg.JointDriveCfg(
-    #            gains = UrdfConverterCfg.JointDriveCfg.PDGainsCfg(
-    #                stiffness=0.0
-    #            )
-    #        )
-    #    ),
-    #    init_state=ArticulationCfg.InitialStateCfg(
-    #        pos=(0.0, 0.4, 0.1), rot=(1.0, 0.0, 0.0, 0.0), joint_pos={}, joint_vel={}
-    #    ),
-    #    actuators={},
-#
-    #)
+    
 
-    #bottle = Articulation(bottle_cfg)
+    return
 
-    cone_cfg = RigidObjectCfg(
-        prim_path="/World/Objects/Cone",
-        spawn=sim_utils.CylinderCfg(
-            radius=0.1,
-            height=0.2,
-            rigid_props=sim_utils.RigidBodyPropertiesCfg(
-                solver_position_iteration_count=16,
-                    solver_velocity_iteration_count=1,
-                    max_angular_velocity=1000.0,
-                    max_linear_velocity=1000.0,
-                    max_depenetration_velocity=5.0,
-                    disable_gravity=False,
-                    ),
-            mass_props=sim_utils.MassPropertiesCfg(mass=1.0),
-            collision_props=sim_utils.CollisionPropertiesCfg(),
-            visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.0, 1.0, 0.0), metallic=0.2),
-        ),
-        init_state=RigidObjectCfg.InitialStateCfg(pos=[0.5, 0, 0.055], rot=[1, 0, 0, 0]),
-    )
-    cone_object = RigidObject(cfg=cone_cfg)
+
 
 def main():
     """Main function."""
@@ -144,7 +126,7 @@ def main():
     sim.set_camera_view([2.0, 0.0, 2.5], [-0.5, 0.0, 0.5])
 
     # Design scene
-    design_scene()
+    design_scene(sim_cfg)
     # Play the simulator
     sim.reset()
     # Now we are ready!
@@ -154,6 +136,7 @@ def main():
     while simulation_app.is_running():
         # perform step
         sim.step()
+    print("stoped")
 
 
 if __name__ == "__main__":

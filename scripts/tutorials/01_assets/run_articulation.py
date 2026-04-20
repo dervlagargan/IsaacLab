@@ -35,8 +35,10 @@ simulation_app = app_launcher.app
 import torch
 
 import isaaclab.sim as sim_utils
-from isaaclab.assets import Articulation
+from isaaclab.assets import Articulation,ArticulationCfg
 from isaaclab.sim import SimulationContext
+from isaaclab.assets import Articulation, ArticulationCfg
+from isaaclab.sim.spawners.from_files.from_files_cfg import UsdFileCfg
 
 ##
 # Pre-defined configs
@@ -62,12 +64,48 @@ def design_scene() -> tuple[dict, list[list[float]]]:
     sim_utils.create_prim("/World/Origin2", "Xform", translation=origins[1])
 
     # Articulation
-    cartpole_cfg = CARTPOLE_CFG.copy()
-    cartpole_cfg.prim_path = "/World/Origin.*/Robot"
-    cartpole = Articulation(cfg=cartpole_cfg)
+    #cartpole_cfg = CARTPOLE_CFG.copy()
+    #cartpole_cfg.prim_path = "/World/Origin.*/Robot"
+
+
+    
+  # <-- concrete path (no regex)  [1](https://deepwiki.com/fan-ziqi/IsaacLab/4.1-articulations)
+
+
+
+    
+    bottle_cfg = ArticulationCfg(
+        prim_path="/World/ObjectRoot/",       # concrete path in standalone
+        spawn=UsdFileCfg(                              # <— let the articulation cfg spawn the file
+            usd_path="/home/dgargan2/bottle_open/assets/bottle.usda",
+            scale=(0.8, 0.8, 0.8),
+            rigid_props=sim_utils.RigidBodyPropertiesCfg(
+                solver_position_iteration_count=16,
+                solver_velocity_iteration_count=1,
+                max_angular_velocity=1000.0,
+                max_linear_velocity=1000.0,
+                max_depenetration_velocity=5.0,
+                disable_gravity=False,
+            ),
+            
+            articulation_props=sim_utils.ArticulationRootPropertiesCfg(
+                enabled_self_collisions=False,
+                solver_position_iteration_count=4,
+                solver_velocity_iteration_count=0,
+            ),
+        ),
+        init_state=ArticulationCfg.InitialStateCfg(
+            pos=(0.5, 0.0, 0.055), rot=(1.0, 0.0, 0.0, 0.0)
+        ),
+        actuators={},  # required field (can be empty) [1](https://github.com/isaac-sim/Isa
+    )
+    
+
+
+    bottle = Articulation(cfg=bottle_cfg)
 
     # return the scene information
-    scene_entities = {"cartpole": cartpole}
+    scene_entities = {"bottle": bottle}
     return scene_entities, origins
 
 
