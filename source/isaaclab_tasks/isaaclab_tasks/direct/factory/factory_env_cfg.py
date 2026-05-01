@@ -210,6 +210,6 @@ class FactoryTaskNutThreadCfg(FactoryEnvCfg):
 
 @configclass
 class FactoryTaskTwistLidCfg(FactoryEnvCfg):
-    task_name = "Twist_Lid"
+    task_name = "twist_lid"
     task = NutThread()
     episode_length_s = 30.0
