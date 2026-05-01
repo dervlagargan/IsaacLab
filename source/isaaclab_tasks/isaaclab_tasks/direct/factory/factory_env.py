@@ -112,7 +112,7 @@ class FactoryEnv(DirectRLEnv):
             self.scene.articulations["large_gear"] = self._large_gear_asset
 
         # add lights
-        light_cfg = sim_utils.DomeLightCfg(intensity=2000.0, color=(0.75, 0.75, 0.75))
+        light_cfg = sim_utils.DomeLightCfg(intensity=1000.0, color=(0.75, 0.75, 0.75))
         light_cfg.func("/World/Light", light_cfg)
 
     def _compute_intermediate_values(self, dt):
@@ -364,7 +364,7 @@ class FactoryEnv(DirectRLEnv):
         fixed_cfg = self.cfg_task.fixed_asset_cfg
         if self.cfg_task.name == "peg_insert" or self.cfg_task.name == "gear_mesh":
             height_threshold = fixed_cfg.height * success_threshold
-        elif self.cfg_task.name == "nut_thread":
+        elif self.cfg_task.name == "nut_thread" or self.cfg_task.name == 'twist_lid':
             height_threshold = fixed_cfg.thread_pitch * success_threshold
         else:
             raise NotImplementedError("Task not implemented")

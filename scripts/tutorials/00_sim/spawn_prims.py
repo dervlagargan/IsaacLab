@@ -85,6 +85,10 @@ def design_scene():
     cfg = sim_utils.UsdFileCfg(usd_path=f"{ISAAC_NUCLEUS_DIR}/Props/Mounts/SeattleLabTable/table_instanceable.usd")
     cfg.func("/World/Objects/Table", cfg, translation=(0.0, 0.0, 1.05))
 
+        # spawn a usd file of a table into the scene
+   # cfg = sim_utils.UsdFileCfg(usd_path=f"/home/dgargan2/bottle_open/Lightwheel_Xx8T7EPOMd_KitchenRoom/Collected_waterbottle_7/waterbottle_7.usd")
+   # cfg.func("/World/Objects/Bottle", cfg, translation=(0.0, 0.0, 1.05))
+
 
 def main():
     """Main function."""
